@@ -239,21 +239,24 @@ export default function App() {
         />
         <div className="absolute inset-0 bg-gradient-to-b from-[#0c1628]/55 via-[#0c1628]/52 to-[#0b162a]/85" />
 
-        {/* Floating Frosted Navbar Pill (Blizzard / Overwatch style) */}
+        {/* Floating Frosted Navbar Pill (Blizzard / Overwatch style — responsive across all widths) */}
         <header className="absolute left-0 right-0 top-3 z-40 px-3 sm:px-6">
-          <div className="nav-pill mx-auto flex max-w-[1260px] items-center justify-between gap-2 overflow-hidden rounded-[6px] pr-2">
+          <div className="nav-pill mx-auto flex max-w-[1260px] flex-wrap items-center justify-between gap-2 overflow-hidden rounded-[6px] pr-2 lg:flex-nowrap">
             {/* Left White Brand Cap */}
-            <div className="flex items-center gap-2.5 bg-white px-4 py-2.5 shadow-sm">
+            <div className="flex shrink-0 items-center gap-2.5 bg-white px-4 py-2.5 shadow-sm">
               <div className="flex h-7 w-7 items-center justify-center rounded-full bg-[#006ce0] text-white shadow">
                 <Radar className="h-4 w-4" strokeWidth={2.5} />
               </div>
-              <span className="font-display text-sm font-black uppercase tracking-tight text-[#0052b4]">
+              <span className="whitespace-nowrap font-display text-sm font-black uppercase tracking-tight text-[#0052b4]">
                 Tell<span className="text-[#f06414]">Tracker</span>
               </span>
             </div>
 
             {/* Center Nav Tabs */}
-            <nav className="flex items-center gap-0.5 overflow-x-auto px-1" aria-label="Primary views">
+            <nav
+              className="order-3 flex w-full items-center gap-1 overflow-x-auto border-t border-slate-200/70 px-2 py-1.5 lg:order-2 lg:w-auto lg:border-t-0 lg:px-1 lg:py-0"
+              aria-label="Primary views"
+            >
               {TABS.map(({ id, label }) => {
                 const active = tab === id;
                 return (
@@ -274,11 +277,11 @@ export default function App() {
             </nav>
 
             {/* Right Controls + Orange CTA */}
-            <div className="flex items-center gap-1.5 py-1.5">
+            <div className="order-2 flex shrink-0 items-center gap-1.5 py-1.5 lg:order-3">
               <button
                 type="button"
                 onClick={() => setTab('data')}
-                className={`hidden items-center gap-1 rounded-[4px] px-2.5 py-1.5 text-[10.5px] font-extrabold uppercase md:inline-flex ${
+                className={`hidden items-center gap-1 whitespace-nowrap rounded-[4px] px-2.5 py-1.5 text-[10.5px] font-extrabold uppercase xl:inline-flex ${
                   activeSeries.origin === 'LIVE_GRID_JSONL'
                     ? 'bg-emerald-600 text-white'
                     : 'bg-[#1b2333]/12 text-[#151c28] hover:bg-white'
@@ -291,26 +294,26 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setAiModalOpen(true)}
-                className="inline-flex items-center gap-1 rounded-[4px] bg-white/85 px-2.5 py-1.5 text-[11px] font-extrabold text-[#151c28] transition hover:bg-white"
+                className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-[4px] bg-white/85 px-2.5 py-1.5 text-[11px] font-extrabold text-[#151c28] transition hover:bg-white"
               >
                 <KeyRound className="h-3.5 w-3.5 text-[#006ce0]" />
-                <span className="hidden sm:inline">{aiConfig ? aiConfig.provider.toUpperCase() : 'AI Key'}</span>
+                <span>{aiConfig ? aiConfig.provider.toUpperCase() : 'AI Key'}</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setTab('data')}
-                className="inline-flex items-center gap-1.5 rounded-[4px] bg-[#f06414] px-3.5 py-2 text-xs font-black uppercase tracking-wide text-white shadow-md transition hover:bg-[#ff7a1a]"
+                className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-[4px] bg-[#f06414] px-3.5 py-2 text-xs font-black uppercase tracking-wide text-white shadow-md transition hover:bg-[#ff7a1a]"
               >
                 <Upload className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">Upload GRID</span>
+                <span>Upload GRID</span>
               </button>
             </div>
           </div>
         </header>
 
         {/* Centered Hero Headline Lockup */}
-        <div className="absolute inset-0 flex flex-col items-center justify-center px-4 pt-12 text-center">
+        <div className="absolute inset-0 flex flex-col items-center justify-center px-4 pt-24 text-center lg:pt-12">
           <div className="mb-2 inline-flex items-center gap-2 rounded-[2px] bg-[#006ce0]/90 px-3 py-0.5 text-[10.5px] font-extrabold uppercase tracking-[0.2em] text-white shadow">
             Cloud9 × JetBrains · Sky&apos;s The Limit 2026
           </div>
