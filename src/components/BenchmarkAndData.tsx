@@ -48,6 +48,44 @@ export const BenchmarkAndData: React.FC<BenchmarkAndDataProps> = ({
   const [uploadStatus, setUploadStatus] = useState<{ ok: boolean; message: string } | null>(null);
   const [targetMap, setTargetMap] = useState<MapId>(currentAnalysis.series.mapId);
   const [dragging, setDragging] = useState(false);
+  const [apiProbe, setApiProbe] = useState<{ loading: boolean; text: string | null; ok: boolean }>({
+    loading: false,
+    text: null,
+    ok: true,
+  });
+
+  const testBackendApi = async () => {
+    setApiProbe({ loading: true, text: null, ok: true });
+    try {
+      const res = await fetch(
+        `/api/analyze?team=${currentAnalysis.series.teamId}&map=${currentAnalysis.series.mapId}`,
+      );
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const json = (await res.json()) as Record<string, unknown>;
+      setApiProbe({
+        loading: false,
+        ok: true,
+        text: JSON.stringify(
+          {
+            source: json.source,
+            seriesId: json.seriesId,
+            roundsAnalyzed: json.roundsAnalyzed,
+            abilityEventsAnalyzed: json.abilityEventsAnalyzed,
+            tellsCount: json.tellsCount,
+            computeLatencyMs: json.computeLatencyMs,
+          },
+          null,
+          2,
+        ),
+      });
+    } catch (err) {
+      setApiProbe({
+        loading: false,
+        ok: false,
+        text: `API unavailable in local Vite dev (${err instanceof Error ? err.message : 'network'}). Works live on Vercel (/api/analyze).`,
+      });
+    }
+  };
 
   const benchmark = useMemo(() => {
     const rows = ALL_SERIES.map((s) => analyzeSeries(s));
@@ -207,6 +245,66 @@ export const BenchmarkAndData: React.FC<BenchmarkAndDataProps> = ({
                 <Bar dataKey="naiveBaseline" name="Naive K/D Baseline" fill="#94a3b8" radius={[3, 3, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
+          </div>
+        </div>
+      </div>
+
+      {/* Architecture, Backend API & VCT Competitive Integrity Card */}
+      <div className="overflow-hidden rounded-[4px] shadow-[0_14px_32px_-14px_rgba(0,18,54,0.65)]">
+        <div className="navy-header flex flex-wrap items-center justify-between gap-2 px-5 py-3.5">
+          <div className="flex items-center gap-2">
+            <ShieldCheck className="h-4 w-4 text-emerald-400" />
+            <h3 className="font-display text-sm font-black uppercase tracking-wider text-white">
+              Competitive Integrity, Map Schema &amp; Backend API
+            </h3>
+          </div>
+          <span className="rounded-[2px] bg-emerald-500 px-2 py-0.5 text-[9.5px] font-extrabold uppercase text-white">
+            VCT Prep Compliant
+          </span>
+        </div>
+        <div className="ice-card grid grid-cols-1 gap-4 p-5 lg:grid-cols-3">
+          <div className="rounded-[3px] bg-white p-4 shadow-sm">
+            <div className="mb-1 text-[10px] font-black uppercase tracking-wider text-emerald-700">
+              1. Tournament Legality
+            </div>
+            <p className="text-xs font-medium leading-relaxed text-[#334155]">
+              Built strictly for <strong>pre-match &amp; post-match scouting</strong> (not live mid-round coaching). Coaches export a printable Markdown Huddle Pack before matches — zero live game hooks or stage comms.
+            </p>
+          </div>
+          <div className="rounded-[3px] bg-white p-4 shadow-sm">
+            <div className="mb-1 text-[10px] font-black uppercase tracking-wider text-[#0052b4]">
+              2. Data-Driven Maps (No Custom UI)
+            </div>
+            <p className="text-xs font-medium leading-relaxed text-[#334155]">
+              No gameplay video scraping needed. Every map uses one normalized <code className="font-mono font-bold">1000×1000</code> <code className="font-mono font-bold">MapBlueprint</code> config (<code className="font-mono">src/core/maps.ts</code>) — adding a new map (Icebox, Sunset, Pearl) takes 1 JSON entry.
+            </p>
+          </div>
+          <div className="rounded-[3px] bg-white p-4 shadow-sm">
+            <div className="mb-1.5 flex items-center justify-between">
+              <span className="text-[10px] font-black uppercase tracking-wider text-[#f06414]">
+                3. Serverless API Backend
+              </span>
+              <button
+                type="button"
+                onClick={() => void testBackendApi()}
+                disabled={apiProbe.loading}
+                className="rounded-[2px] bg-[#1b2333] px-2.5 py-1 text-[9.5px] font-extrabold uppercase text-white transition hover:bg-[#f06414] disabled:opacity-50"
+              >
+                {apiProbe.loading ? 'Calling...' : 'Test /api/analyze'}
+              </button>
+            </div>
+            <p className="text-[11.5px] font-medium leading-relaxed text-[#334155]">
+              Live Vercel route (<code className="font-mono font-bold">GET/POST /api/analyze</code>) executes the Wilson-95% miner server-side on GRID JSONL payloads.
+            </p>
+            {apiProbe.text && (
+              <pre
+                className={`mt-2 overflow-x-auto rounded-[2px] p-2 font-mono text-[9.5px] ${
+                  apiProbe.ok ? 'bg-[#1b2333] text-emerald-300' : 'bg-amber-100 text-amber-900'
+                }`}
+              >
+                {apiProbe.text}
+              </pre>
+            )}
           </div>
         </div>
       </div>

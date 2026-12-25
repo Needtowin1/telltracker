@@ -7,6 +7,7 @@ import {
   getRoundsForTell,
   wilsonLowerBound,
 } from '../src/core/engine.ts';
+import { buildScoutingPackMarkdown } from '../src/core/exportReport.ts';
 import { parseGridJsonl } from '../src/core/gridParser.ts';
 import { ALL_SERIES, getSeries } from '../src/core/seriesData.ts';
 
@@ -92,4 +93,13 @@ test('parseGridJsonl parses valid lines, skips malformed lines, and rejects empt
   assert.equal(parsed.series.rounds.length, 2);
   // Out-of-bounds world coordinate safely clamped
   assert.equal(parsed.series.rounds[1].abilities[0].target.x, 500);
+});
+
+test('buildScoutingPackMarkdown includes VCT compliance notice and real stats', () => {
+  const analysis = analyzeSeries(getSeries('vipers', 'bind'));
+  const md = buildScoutingPackMarkdown(analysis);
+  assert.ok(md.includes('TellTracker Pre-Match Scouting Pack'));
+  assert.ok(md.includes('Zero live game hooks'));
+  assert.ok(md.includes('Wilson 95%'));
+  assert.ok(md.includes('OpWarn Sniper Profile'));
 });

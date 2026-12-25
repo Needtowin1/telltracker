@@ -4,6 +4,7 @@ import {
   ChevronDown,
   Crosshair,
   Database,
+  Download,
   Gamepad2,
   KeyRound,
   Radar,
@@ -21,6 +22,7 @@ import { TellCard } from './components/TellCard.tsx';
 import { AiConfig, loadAiConfig, saveAiConfig } from './core/aiBrief.ts';
 import { HERO_BANNER_SRC, MAP_BANNERS, TEAM_VISUALS } from './core/assets.ts';
 import { analyzeSeries } from './core/engine.ts';
+import { buildScoutingPackMarkdown, downloadTextFile } from './core/exportReport.ts';
 import { MAP_LIST } from './core/maps.ts';
 import { TEAM_LIST, TEAMS, getSeries } from './core/seriesData.ts';
 import { MapId, MatchSeries, ScoutingTell, Side, TeamId } from './core/types.ts';
@@ -113,6 +115,7 @@ export default function App() {
   const [importedSeries, setImportedSeries] = useState<MatchSeries | null>(null);
   const [tab, setTab] = useState<TabId>('scouting');
   const [sideFilter, setSideFilter] = useState<'ALL' | Side>('ALL');
+  const [boardView, setBoardView] = useState<'board' | 'roster'>('board');
   const [roundNumber, setRoundNumber] = useState<number>(3);
   const [currentTime, setCurrentTime] = useState<number>(28);
   const [playing, setPlaying] = useState<boolean>(false);
@@ -235,7 +238,7 @@ export default function App() {
         <img
           src={HERO_BANNER_SRC}
           alt="TellTracker tactical arena banner"
-          className="h-[300px] w-full object-cover object-center sm:h-[330px]"
+          className="h-[245px] w-full object-cover object-center sm:h-[265px]"
         />
         <div className="absolute inset-0 bg-gradient-to-b from-[#0c1628]/55 via-[#0c1628]/52 to-[#0b162a]/85" />
 
@@ -313,16 +316,20 @@ export default function App() {
         </header>
 
         {/* Centered Hero Headline Lockup */}
-        <div className="absolute inset-0 flex flex-col items-center justify-center px-4 pt-24 text-center lg:pt-12">
-          <div className="mb-2 inline-flex items-center gap-2 rounded-[2px] bg-[#006ce0]/90 px-3 py-0.5 text-[10.5px] font-extrabold uppercase tracking-[0.2em] text-white shadow">
-            Cloud9 × JetBrains · Sky&apos;s The Limit 2026
+        <div className="absolute inset-0 flex flex-col items-center justify-center px-4 pt-20 text-center lg:pt-12">
+          <div className="mb-2 flex flex-wrap items-center justify-center gap-2">
+            <span className="rounded-[2px] bg-[#006ce0]/90 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-[0.18em] text-white shadow">
+              Cloud9 × JetBrains · Sky&apos;s The Limit 2026
+            </span>
+            <span className="rounded-[2px] bg-emerald-600/95 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-[0.14em] text-white shadow">
+              Pre-Match Prep · VCT Compliant
+            </span>
           </div>
-          <h1 className="font-display text-4xl font-black uppercase tracking-tight text-white drop-shadow-[0_6px_18px_rgba(0,0,0,0.65)] sm:text-5xl md:text-[56px]">
+          <h1 className="font-display text-3xl font-black uppercase tracking-tight text-white drop-shadow-[0_6px_18px_rgba(0,0,0,0.65)] sm:text-5xl">
             Scouting Statistics
           </h1>
-          <p className="mt-2 max-w-xl text-sm font-semibold leading-snug text-white/95 drop-shadow-[0_2px_10px_rgba(0,0,0,0.7)] sm:text-[15px]">
-            Real-time VALORANT utility tells, Operator hold profiles, and Wilson-validated match reads —
-            updated instantaneously across every map and round.
+          <p className="mt-1.5 max-w-2xl text-xs font-semibold leading-snug text-white/95 drop-shadow-[0_2px_10px_rgba(0,0,0,0.7)] sm:text-sm">
+            Pre-match &amp; post-match VALORANT scouting briefs powered by GRID telemetry — offline prep only, zero live game hooks or mid-round comms.
           </p>
         </div>
       </section>
@@ -342,8 +349,8 @@ export default function App() {
 
       {/* === Cobalt Royal Blue Main Workspace === */}
       <main className="mx-auto max-w-[1260px] space-y-5 px-4 pb-10 pt-5 sm:px-6">
-        {/* 5-Column Crisp White Filter Bar (Single clean custom chevron!) */}
-        <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+        {/* Decluttered 4-Control Filter Strip (Map selection lives on the illustrated cards below!) */}
+        <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <CustomFilterSelect
             id="flt-team"
             label="Team"
@@ -356,19 +363,8 @@ export default function App() {
           />
 
           <CustomFilterSelect
-            id="flt-map"
-            label="Map"
-            value={mapId}
-            options={MAP_LIST.map((m) => ({ value: m.id, label: m.name }))}
-            onChange={(val) => {
-              setImportedSeries(null);
-              setMapId(val);
-            }}
-          />
-
-          <CustomFilterSelect
             id="flt-side"
-            label="Side"
+            label="Side Filter"
             value={sideFilter}
             options={[
               { value: 'ALL', label: 'All Sides' },
@@ -378,38 +374,41 @@ export default function App() {
             onChange={(val) => setSideFilter(val)}
           />
 
-          {/* Data Mode readout */}
           <div>
             <div className="mb-1.5 text-[11px] font-black uppercase tracking-wider text-white">
-              Data Source
+              Pre-Match Pack
             </div>
             <button
               type="button"
-              onClick={() => setTab('data')}
-              className="filter-box flex w-full items-center justify-between px-3.5 py-3 text-left text-xs font-black uppercase tracking-wide text-[#151c28] transition hover:bg-sky-50"
+              onClick={() => {
+                const md = buildScoutingPackMarkdown(analysis);
+                downloadTextFile(
+                  `telltracker-${activeSeries.teamId}-${activeSeries.mapId}-pack.md`,
+                  md,
+                );
+              }}
+              className="filter-box flex w-full cursor-pointer items-center justify-between px-3.5 py-3 text-left text-xs font-black uppercase tracking-wide text-[#151c28] transition hover:bg-sky-50"
             >
-              <span className="truncate">
-                {activeSeries.origin === 'LIVE_GRID_JSONL' ? 'LIVE GRID JSONL' : 'SYNTHETIC GRID'}
+              <span className="inline-flex items-center gap-1.5 truncate">
+                <Download className="h-3.5 w-3.5 text-[#006ce0]" />
+                Export Huddle Brief
               </span>
-              <span
-                className={`h-2.5 w-2.5 shrink-0 rounded-full ${
-                  activeSeries.origin === 'LIVE_GRID_JSONL' ? 'bg-emerald-500' : 'bg-[#f06414]'
-                }`}
-              />
+              <span className="rounded-[2px] bg-[#f06414] px-1.5 py-0.5 text-[9px] font-extrabold text-white">
+                .MD
+              </span>
             </button>
           </div>
 
-          {/* Score / Latency Context */}
-          <div className="col-span-2 sm:col-span-1">
+          <div>
             <div className="mb-1.5 text-[11px] font-black uppercase tracking-wider text-white">
-              Matchup Score
+              Computed Matchup
             </div>
             <div className="navy-header flex items-center justify-between rounded-[3px] px-3.5 py-3 text-xs font-black uppercase text-white">
               <span className="tnums">
                 {activeTeam.shortTag} {activeSeries.finalScore[0]}–{activeSeries.finalScore[1]} C9
               </span>
               <span className="tnums font-mono text-[10px] text-emerald-400">
-                {analysis.computeLatencyMs}ms
+                {activeSeries.rounds.reduce((s, r) => s + r.abilities.length, 0)} UTIL · {analysis.computeLatencyMs}ms
               </span>
             </div>
           </div>
@@ -528,127 +527,158 @@ export default function App() {
               ))}
             </section>
 
-            {/* Primary Tactical Map + Scouting Tell Profile Cards */}
-            <section className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-              <div className="lg:col-span-7">
-                <TacticalMap
-                  mapId={activeSeries.mapId}
-                  rounds={activeSeries.rounds}
-                  activeRound={activeRound}
-                  roundNumber={roundNumber}
-                  currentTime={currentTime}
-                  playing={playing}
-                  speed={speed}
-                  selectedTell={selectedTell}
-                  onSelectRound={(rn) => {
-                    setRoundNumber(rn);
-                    setCurrentTime(0);
-                    setPlaying(true);
-                  }}
-                  onTimeChange={(t) => {
-                    setPlaying(false);
-                    setCurrentTime(t);
-                  }}
-                  onTogglePlay={() => {
-                    if (currentTime >= 89) setCurrentTime(0);
-                    setPlaying((p) => !p);
-                  }}
-                  onToggleSpeed={() => setSpeed((s) => (s === 1 ? 2 : 1))}
-                  heightClass="h-[515px]"
-                />
-              </div>
-
-              <aside className="flex flex-col gap-2.5 lg:col-span-5">
-                <div className="navy-header flex items-center justify-between rounded-[3px] px-4 py-3">
-                  <div className="flex items-center gap-2">
-                    <Activity className="h-4 w-4 text-[#f06414]" />
-                    <span className="font-display text-sm font-black uppercase tracking-wider text-white">
-                      Active Scouting Tells ({filteredTells.length})
-                    </span>
-                  </div>
-                  <span
-                    className="rounded-[2px] px-2 py-0.5 text-[10px] font-black uppercase text-white"
-                    style={{ background: teamVisual.color }}
-                  >
-                    {activeTeam.shortTag}
-                  </span>
-                </div>
-
-                <div className="space-y-2.5">
-                  {filteredTells.length === 0 ? (
-                    <div className="ice-card rounded-[3px] p-6 text-center text-xs font-bold text-[#4b5b73]">
-                      No statistically validated tells for this side filter.
-                    </div>
-                  ) : (
-                    filteredTells.map((tell, idx) => (
-                      <TellCard
-                        key={tell.id}
-                        tell={tell}
-                        index={idx}
-                        selected={selectedTell?.id === tell.id}
-                        representativePlayer={getPlayerForTell(tell)}
-                        onSelect={(t) => {
-                          setSelectedTellId(t.id);
-                          if (t.evidenceRounds[0]) {
-                            setRoundNumber(t.evidenceRounds[0]);
-                            setCurrentTime(22);
-                            setPlaying(false);
-                          }
-                        }}
-                        onJumpRound={handleJumpRound}
-                      />
-                    ))
-                  )}
-                </div>
-              </aside>
-            </section>
-
-            {/* === Signature Overwatch-Style Roster Rates Table === */}
-            <section className="space-y-[8px] pt-1">
-              <div className="navy-header grid grid-cols-12 items-center rounded-[3px] px-5 py-4 text-xs font-black uppercase tracking-wider text-white">
-                <div className="col-span-5 sm:col-span-4">
-                  {activeTeam.name} ROSTER
-                </div>
-                <div className="col-span-3 sm:col-span-4">IMPACT / PICK RATE</div>
-                <div className="col-span-4">DUEL / WIN RATE</div>
-              </div>
-
-              {rosterRows.map((p, idx) => (
-                <div
-                  key={p.name}
-                  className={`grid grid-cols-12 items-center gap-4 rounded-[3px] px-5 py-3.5 transition hover:ring-2 hover:ring-white ${
-                    idx % 2 === 0 ? 'ice-card' : 'ice-card-alt'
+            {/* Focused Sub-View Switcher (keeps Scouting Stats uncluttered!) */}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="inline-flex rounded-[4px] bg-[#131a29]/80 p-1 shadow">
+                <button
+                  type="button"
+                  onClick={() => setBoardView('board')}
+                  className={`rounded-[3px] px-4 py-1.5 text-xs font-black uppercase tracking-wider transition ${
+                    boardView === 'board'
+                      ? 'bg-[#f06414] text-white shadow'
+                      : 'text-sky-100 hover:bg-white/10'
                   }`}
                 >
-                  <div className="col-span-5 flex items-center gap-3.5 sm:col-span-4">
-                    <PlayerAvatar name={p.name} size={56} />
-                    <RoleBadge role={p.role} size="md" tone="dark" />
-                    <div className="min-w-0">
-                      <div className="font-display text-base font-black uppercase tracking-tight text-[#151c28]">
-                        {p.name}
-                      </div>
-                      <div className="truncate text-[11px] font-bold uppercase text-[#4b5b73]">
-                        {p.signatureAgent} · {p.signatureStat}
-                      </div>
-                    </div>
-                  </div>
+                  Tactical Board &amp; Tells
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setBoardView('roster')}
+                  className={`rounded-[3px] px-4 py-1.5 text-xs font-black uppercase tracking-wider transition ${
+                    boardView === 'roster'
+                      ? 'bg-[#006ce0] text-white shadow'
+                      : 'text-sky-100 hover:bg-white/10'
+                  }`}
+                >
+                  {activeTeam.shortTag} Roster Rates ({rosterRows.length})
+                </button>
+              </div>
+              <span className="text-[11px] font-bold uppercase tracking-wider text-sky-100/90">
+                Offline Prep · Data-driven map schema (1 JSON entry per map)
+              </span>
+            </div>
 
-                  <div className="col-span-3 pr-3 sm:col-span-4">
-                    <div className="tnums mb-1.5 text-[17px] font-black text-[#151c28]">
-                      {p.pickPct}%
-                    </div>
-                    <SkewBar valuePct={p.pickPct} color="orange" height={16} />
-                  </div>
-
-                  <div className="col-span-4">
-                    <div className="tnums mb-1.5 text-[17px] font-black text-[#151c28]">
-                      {p.winPct}%
-                    </div>
-                    <SkewBar valuePct={p.winPct} color="blue" height={16} />
-                  </div>
+            {boardView === 'board' ? (
+              <section className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+                <div className="lg:col-span-7">
+                  <TacticalMap
+                    mapId={activeSeries.mapId}
+                    rounds={activeSeries.rounds}
+                    activeRound={activeRound}
+                    roundNumber={roundNumber}
+                    currentTime={currentTime}
+                    playing={playing}
+                    speed={speed}
+                    selectedTell={selectedTell}
+                    onSelectRound={(rn) => {
+                      setRoundNumber(rn);
+                      setCurrentTime(0);
+                      setPlaying(true);
+                    }}
+                    onTimeChange={(t) => {
+                      setPlaying(false);
+                      setCurrentTime(t);
+                    }}
+                    onTogglePlay={() => {
+                      if (currentTime >= 89) setCurrentTime(0);
+                      setPlaying((p) => !p);
+                    }}
+                    onToggleSpeed={() => setSpeed((s) => (s === 1 ? 2 : 1))}
+                    heightClass="h-[515px]"
+                  />
                 </div>
-              ))}
-            </section>
+
+                <aside className="flex flex-col gap-2.5 lg:col-span-5">
+                  <div className="navy-header flex items-center justify-between rounded-[3px] px-4 py-3">
+                    <div className="flex items-center gap-2">
+                      <Activity className="h-4 w-4 text-[#f06414]" />
+                      <span className="font-display text-sm font-black uppercase tracking-wider text-white">
+                        Active Scouting Tells ({filteredTells.length})
+                      </span>
+                    </div>
+                    <span
+                      className="rounded-[2px] px-2 py-0.5 text-[10px] font-black uppercase text-white"
+                      style={{ background: teamVisual.color }}
+                    >
+                      {activeTeam.shortTag}
+                    </span>
+                  </div>
+
+                  <div className="space-y-2.5">
+                    {filteredTells.length === 0 ? (
+                      <div className="ice-card rounded-[3px] p-6 text-center text-xs font-bold text-[#4b5b73]">
+                        No statistically validated tells for this side filter.
+                      </div>
+                    ) : (
+                      filteredTells.map((tell, idx) => (
+                        <TellCard
+                          key={tell.id}
+                          tell={tell}
+                          index={idx}
+                          selected={selectedTell?.id === tell.id}
+                          representativePlayer={getPlayerForTell(tell)}
+                          onSelect={(t) => {
+                            setSelectedTellId(t.id);
+                            if (t.evidenceRounds[0]) {
+                              setRoundNumber(t.evidenceRounds[0]);
+                              setCurrentTime(22);
+                              setPlaying(false);
+                            }
+                          }}
+                          onJumpRound={handleJumpRound}
+                        />
+                      ))
+                    )}
+                  </div>
+                </aside>
+              </section>
+            ) : (
+              <section className="space-y-[8px]">
+                <div className="navy-header grid grid-cols-12 items-center rounded-[3px] px-5 py-4 text-xs font-black uppercase tracking-wider text-white">
+                  <div className="col-span-5 sm:col-span-4">
+                    {activeTeam.name} ROSTER
+                  </div>
+                  <div className="col-span-3 sm:col-span-4">IMPACT / PICK RATE</div>
+                  <div className="col-span-4">DUEL / WIN RATE</div>
+                </div>
+
+                {rosterRows.map((p, idx) => (
+                  <div
+                    key={p.name}
+                    className={`grid grid-cols-12 items-center gap-4 rounded-[3px] px-5 py-3.5 transition hover:ring-2 hover:ring-white ${
+                      idx % 2 === 0 ? 'ice-card' : 'ice-card-alt'
+                    }`}
+                  >
+                    <div className="col-span-5 flex items-center gap-3.5 sm:col-span-4">
+                      <PlayerAvatar name={p.name} size={56} />
+                      <RoleBadge role={p.role} size="md" tone="dark" />
+                      <div className="min-w-0">
+                        <div className="font-display text-base font-black uppercase tracking-tight text-[#151c28]">
+                          {p.name}
+                        </div>
+                        <div className="truncate text-[11px] font-bold uppercase text-[#4b5b73]">
+                          {p.signatureAgent} · {p.signatureStat}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="col-span-3 pr-3 sm:col-span-4">
+                      <div className="tnums mb-1.5 text-[17px] font-black text-[#151c28]">
+                        {p.pickPct}%
+                      </div>
+                      <SkewBar valuePct={p.pickPct} color="orange" height={16} />
+                    </div>
+
+                    <div className="col-span-4">
+                      <div className="tnums mb-1.5 text-[17px] font-black text-[#151c28]">
+                        {p.winPct}%
+                      </div>
+                      <SkewBar valuePct={p.winPct} color="blue" height={16} />
+                    </div>
+                  </div>
+                ))}
+              </section>
+            )}
           </div>
         )}
 

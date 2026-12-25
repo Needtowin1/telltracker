@@ -11,6 +11,12 @@ TellTracker turns raw match telemetry into **statistically validated, round-cite
 5. **Spot the Bluff (`src/components/SpotTheBluff.tsx`)** — A 60-second booth mini-game that freezes a real round right as early utility lands, starts a 10-second shot clock (`A EXEC`, `B EXEC`, `FAKE / ROTATE`, `OP TRAP`), and animates the reveal with Scout IQ scoring.
 6. **Reproducible A/B Benchmark & Local GRID Importer (`src/components/BenchmarkAndData.tsx`)** — Series leaderboard table across 9 series / 216 rounds + drag-and-drop browser-side `.jsonl` importer compatible with [`cloud9esports/stl-hackathon-2026-grid-starter`](https://github.com/cloud9esports/stl-hackathon-2026-grid-starter).
 
+## Competitive Integrity & Architecture FAQ
+- **Is this allowed in VCT / tournaments?** **Yes, strictly as pre-match & post-match prep.** Riot bans live mid-round external coaching apps on stage — TellTracker has **zero live game hooks or stage comms**. Coaches generate and export printable Markdown Huddle Packs (`Export Huddle Brief`) before matches.
+- **Does it require gameplay video footage?** No — it consumes structured **GRID event telemetry JSONL** directly (not VOD scrubbing).
+- **How long does adding a new map take?** Minutes. Every map is a single normalized `1000×1000` `MapBlueprint` config entry in `src/core/maps.ts` — the SVG renderer, heat layer, replay animation, and OpWarn preview work automatically for any new map.
+- **Is there a real backend or is it hardcoded?** Both a **Vercel Serverless API (`api/analyze.ts`: `GET/POST /api/analyze`)** and the browser engine execute the exact same deterministic Wilson-95% miner dynamically on raw round/ability arrays (`216` rounds, zero hardcoded tells).
+
 ## Data Ethics & GRID License Compliance
 
 Raw GRID telemetry files are strictly **not** redistributed or committed in this repository.
