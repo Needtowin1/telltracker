@@ -1,0 +1,14 @@
+node_modules
+dist
+.DS_Store
+*.log
+.env
+.env.local
+.env.*.local
+coverage
+.idea/
+*.iml
+# Never commit raw GRID telemetry files
+data/grid/
+*.grid.jsonl
+*.raw.jsonl
